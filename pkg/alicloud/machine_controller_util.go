@@ -9,7 +9,11 @@ import (
 	"fmt"
 	"strings"
 
+	corev1 "k8s.io/api/core/v1"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+
 	api "github.com/gardener/machine-controller-manager-provider-alicloud/pkg/alicloud/apis"
+	"github.com/gardener/machine-controller-manager-provider-alicloud/pkg/alicloud/apis/validation"
 	"github.com/gardener/machine-controller-manager/pkg/apis/machine/v1alpha1"
 	"github.com/gardener/machine-controller-manager/pkg/util/provider/machinecodes/codes"
 	"github.com/gardener/machine-controller-manager/pkg/util/provider/machinecodes/status"
@@ -20,11 +24,14 @@ const (
 	ProviderAlicloud = "Alicloud"
 )
 
-func decodeProviderSpec(machineClass *v1alpha1.MachineClass) (*api.ProviderSpec, error) {
+func decodeProviderSpec(machineClass *v1alpha1.MachineClass, secret *corev1.Secret) (*api.ProviderSpec, error) {
 	var providerSpec *api.ProviderSpec
-	err := json.Unmarshal(machineClass.ProviderSpec.Raw, &providerSpec)
-	if err != nil {
+	if err := json.Unmarshal(machineClass.ProviderSpec.Raw, &providerSpec); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
+	}
+
+	if errs := validation.ValidateProviderSpecNSecret(providerSpec, secret); len(errs) > 0 {
+		return nil, status.Error(codes.InvalidArgument, utilerrors.NewAggregate(errs).Error())
 	}
 
 	return providerSpec, nil
