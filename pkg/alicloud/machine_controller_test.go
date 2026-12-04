@@ -81,7 +81,13 @@ var _ = Describe("Machine Controller", func() {
 			},
 		}
 
-		providerSecret = &corev1.Secret{}
+		providerSecret = &corev1.Secret{
+			Data: map[string][]byte{
+				spi.AlicloudAccessKeyID:     []byte("test-access-key-id"),
+				spi.AlicloudAccessKeySecret: []byte("test-access-key-secret"),
+				spi.AlicloudUserData:        []byte("#!/bin/bash\necho ok"),
+			},
+		}
 
 		runInstancesRequest = &ecs.RunInstancesRequest{}
 		runInstanceResponse = &ecs.RunInstancesResponse{
