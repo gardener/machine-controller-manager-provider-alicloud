@@ -11,6 +11,7 @@ on:
 
 jobs:
   build:
+    if: github.ref_name == 'master' || startsWith(github.ref_name, 'rel-v')
     uses: ./.github/workflows/build.yaml
     with:
       mode: release
@@ -21,6 +22,7 @@ jobs:
       id-token: write
 
   release-to-github-and-bump:
+    if: github.ref_name == 'master' || startsWith(github.ref_name, 'rel-v')
     uses: gardener/cc-utils/.github/workflows/release.yaml@00522ef3e8504bc7be46394a239a390f112336f6 # 1.2883.0
     needs:
       - build
