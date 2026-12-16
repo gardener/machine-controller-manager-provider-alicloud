@@ -116,7 +116,9 @@ func (pluginSPI *PluginSPIImpl) NewRunInstancesRequest(providerSpec *api.Provide
 		if request.SystemDisk == nil {
 			request.SystemDisk = &ecs.RunInstancesRequestSystemDisk{}
 		}
-		request.SystemDisk.Category = &providerSpec.SystemDisk.Category
+		if providerSpec.SystemDisk.Category != "" {
+			request.SystemDisk.Category = &providerSpec.SystemDisk.Category
+		}
 		request.SystemDisk.Size = tea.String(strconv.Itoa(providerSpec.SystemDisk.Size))
 	}
 
@@ -186,11 +188,13 @@ func (pluginSPI *PluginSPIImpl) NewInstanceDataDisks(disks []api.AlicloudDataDis
 
 	for _, disk := range disks {
 		instanceDataDisk := ecs.RunInstancesRequestDataDisk{
-			Category:    &disk.Category,
 			Encrypted:   tea.String(strconv.FormatBool(disk.Encrypted)),
 			DiskName:    tea.String(fmt.Sprintf("%s-%s-data-disk", machineName, disk.Name)),
 			Description: tea.String(disk.Description),
 			Size:        tea.Int32(int32(disk.Size)), // #nosec  G115 (CWE-190) -- disk size unit is GB and will not exceed MaxInt32
+		}
+		if disk.Category != "" {
+			instanceDataDisk.Category = &disk.Category
 		}
 
 		if disk.DeleteWithInstance != nil {

@@ -97,9 +97,65 @@ func validateProviderSpec(spec *api.ProviderSpec) []error {
 	if spec.PrivateIPAddress != "" && !isPrintableASCII(spec.PrivateIPAddress) {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("privateIPAddress"), spec.PrivateIPAddress, "must contain only printable characters"))
 	}
+	allErrs = append(allErrs, validateSystemDisk(spec.SystemDisk, fldPath.Child("systemDisk"))...)
+
+	allErrs = append(allErrs, validateDataDisks(spec.DataDisks, fldPath.Child("dataDisks"))...)
+
+	// Bandwidth limits per Alicloud RunInstances API (ecs-20140526 SDK v7.7.4):
+	// https://github.com/alibabacloud-go/ecs-20140526/blob/v7.7.4/client/run_instances_request_model.go#L482-L499
+	if in := spec.InternetMaxBandwidthIn; in != nil {
+		// Per Alicloud API: 1..10 when outbound <= 10, otherwise 1..outbound
+		maxIn := 10
+		if out := spec.InternetMaxBandwidthOut; out != nil && *out > 10 {
+			maxIn = min(*out, 100)
+		}
+		if *in < 1 || *in > maxIn {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("internetMaxBandwidthIn"), *in, fmt.Sprintf("must be between 1 and %d", maxIn)))
+		}
+	}
+	if spec.InternetMaxBandwidthOut != nil && (*spec.InternetMaxBandwidthOut < 0 || *spec.InternetMaxBandwidthOut > 100) {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("internetMaxBandwidthOut"), *spec.InternetMaxBandwidthOut, "must be between 0 and 100, inclusive"))
+	}
 
 	// Tags: cluster and role prefixes must each be present at least once
 	allErrs = append(allErrs, validateTags(spec.Tags, fldPath.Child("tags"))...)
+
+	return allErrs
+}
+
+func validateDataDisks(dataDisks []api.AlicloudDataDisk, fldPath *field.Path) []error {
+	var allErrs []error
+
+	for i, dataDisk := range dataDisks {
+		if dataDisk.Size <= 0 {
+			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("size"), dataDisk.Size, "must be greater than 0"))
+		}
+		if !isPrintableASCII(dataDisk.Name) {
+			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("name"), dataDisk.Name, "must contain only printable characters"))
+		}
+		if dataDisk.Category != "" && !isPrintableASCII(dataDisk.Category) {
+			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("category"), dataDisk.Category, "must contain only printable characters"))
+		}
+	}
+
+	return allErrs
+}
+
+func validateSystemDisk(systemDisk *api.AlicloudSystemDisk, fldPath *field.Path) []error {
+	if systemDisk == nil {
+		return nil
+	}
+
+	var allErrs []error
+
+	if systemDisk.Size <= 0 {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("size"), systemDisk.Size, "must be greater than 0"))
+	}
+
+	// Category is optional: when empty it is not sent and Alicloud applies its default
+	if systemDisk.Category != "" && !isPrintableASCII(systemDisk.Category) {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("category"), systemDisk.Category, "must contain only printable characters"))
+	}
 
 	return allErrs
 }
