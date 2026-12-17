@@ -130,7 +130,7 @@ func validateDataDisks(dataDisks []api.AlicloudDataDisk, fldPath *field.Path) []
 		if dataDisk.Size <= 0 {
 			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("size"), dataDisk.Size, "must be greater than 0"))
 		}
-		if !isPrintableASCII(dataDisk.Name) {
+		if dataDisk.Name != "" && !isPrintableASCII(dataDisk.Name) {
 			allErrs = append(allErrs, field.Invalid(fldPath.Index(i).Child("name"), dataDisk.Name, "must contain only printable characters"))
 		}
 		if dataDisk.Category != "" && !isPrintableASCII(dataDisk.Category) {
@@ -171,10 +171,10 @@ func validateTags(tags map[string]string, fldPath *field.Path) []error {
 		if !isPrintableASCII(value) {
 			allErrs = append(allErrs, field.Invalid(fldPath, value, "tag value must contain only printable characters"))
 		}
-		if strings.Contains(key, clusterTagPrefix) {
+		if strings.HasPrefix(key, clusterTagPrefix) {
 			clusterTagFound = true
 		}
-		if strings.Contains(key, roleTagPrefix) {
+		if strings.HasPrefix(key, roleTagPrefix) {
 			roleTagFound = true
 		}
 	}

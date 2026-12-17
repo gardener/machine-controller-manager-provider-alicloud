@@ -219,9 +219,9 @@ func (pluginSPI *PluginSPIImpl) NewRunInstanceTags(tags map[string]string) ([]*e
 	hasCluster, hasRole := false, false
 
 	for k, v := range tags {
-		if strings.Contains(k, "kubernetes.io/cluster/") {
+		if strings.HasPrefix(k, "kubernetes.io/cluster/") {
 			hasCluster = true
-		} else if strings.Contains(k, "kubernetes.io/role/") {
+		} else if strings.HasPrefix(k, "kubernetes.io/role/") {
 			hasRole = true
 		}
 		runInstancesTags = append(runInstancesTags, &ecs.RunInstancesRequestTag{Key: &k, Value: &v})
