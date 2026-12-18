@@ -43,6 +43,6 @@ type AlicloudDataDisk struct {
 
 // AlicloudSystemDisk describes SystemDisk for Alicloud.
 type AlicloudSystemDisk struct {
-	Category string `json:"category"`
+	Category string `json:"category,omitempty"`
 	Size     int    `json:"size"`
 }
