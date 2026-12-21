@@ -69,13 +69,10 @@ func validateProviderSpec(spec *api.ProviderSpec) []error {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("vSwitchID"), spec.VSwitchID, "must contain only printable characters"))
 	}
 
-	if spec.KeyPairName == "" {
-		allErrs = append(allErrs, field.Required(fldPath.Child("keyPairName"), "keyPairName is required"))
-	} else if !isPrintableASCII(spec.KeyPairName) {
+	// Optional string fields: only charset-checked when non-empty
+	if spec.KeyPairName != "" && !isPrintableASCII(spec.KeyPairName) {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("keyPairName"), spec.KeyPairName, "must contain only printable characters"))
 	}
-
-	// Optional string fields: only charset-checked when non-empty
 	if spec.ZoneID != "" && !isPrintableASCII(spec.ZoneID) {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("zoneID"), spec.ZoneID, "must contain only printable characters"))
 	}
