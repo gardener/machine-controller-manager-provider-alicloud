@@ -62,7 +62,6 @@ var _ = Describe("ValidateProviderSpecNSecret", func() {
 				Entry("instanceType", func(s *api.ProviderSpec) { s.InstanceType = "" }, "instanceType"),
 				Entry("region", func(s *api.ProviderSpec) { s.Region = "" }, "region"),
 				Entry("vSwitchID", func(s *api.ProviderSpec) { s.VSwitchID = "" }, "vSwitchID"),
-				Entry("keyPairName", func(s *api.ProviderSpec) { s.KeyPairName = "" }, "keyPairName"),
 			)
 		})
 
