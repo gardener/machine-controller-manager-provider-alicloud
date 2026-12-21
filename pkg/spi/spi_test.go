@@ -89,6 +89,24 @@ var _ = Describe("Plugin SPI", func() {
 		))
 	})
 
+	It("should omit system disk category when it is empty", func() {
+		spec := *providerSpec
+		spec.SystemDisk = &api.AlicloudSystemDisk{Size: 50}
+		request, err := pluginSPI.NewRunInstancesRequest(&spec, machineName, userData)
+		Expect(err).To(BeNil())
+		Expect(request.SystemDisk).NotTo(BeNil())
+		Expect(request.SystemDisk.Category).To(BeNil())
+		Expect(*request.SystemDisk.Size).To(Equal("50"))
+	})
+
+	It("should not set system disk when it is not specified", func() {
+		spec := *providerSpec
+		spec.SystemDisk = nil
+		request, err := pluginSPI.NewRunInstancesRequest(&spec, machineName, userData)
+		Expect(err).To(BeNil())
+		Expect(request.SystemDisk).To(BeNil())
+	})
+
 	It("should generate request of describing instance by machine Name", func() {
 		request, err := pluginSPI.NewDescribeInstancesRequest(machineName, "", "", nil)
 		Expect(err).To(BeNil())
@@ -142,7 +160,6 @@ var _ = Describe("Plugin SPI", func() {
 				Description:        tea.String(""),
 			},
 			&ecs.RunInstancesRequestDataDisk{
-				Category:           tea.String(""),
 				Encrypted:          tea.String("true"),
 				DiskName:           tea.String("plugin-test-machine-disk-2-data-disk"),
 				Size:               tea.Int32(int32(100)),
@@ -150,7 +167,6 @@ var _ = Describe("Plugin SPI", func() {
 				Description:        tea.String(""),
 			},
 			&ecs.RunInstancesRequestDataDisk{
-				Category:           tea.String(""),
 				Encrypted:          tea.String("false"),
 				DiskName:           tea.String("plugin-test-machine-disk-3-data-disk"),
 				Size:               tea.Int32(20),
@@ -158,5 +174,12 @@ var _ = Describe("Plugin SPI", func() {
 				Description:        tea.String(""),
 			},
 		))
+	})
+
+	It("should omit data disk category when it is empty", func() {
+		dataDisks := pluginSPI.NewInstanceDataDisks([]api.AlicloudDataDisk{{Name: "disk-x", Size: 10}}, machineName)
+		Expect(dataDisks).To(HaveLen(1))
+		Expect(dataDisks[0].Category).To(BeNil())
+		Expect(*dataDisks[0].Size).To(Equal(int32(10)))
 	})
 })

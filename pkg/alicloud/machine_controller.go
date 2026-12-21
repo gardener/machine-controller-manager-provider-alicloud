@@ -63,7 +63,7 @@ func (plugin *MachinePlugin) CreateMachine(_ context.Context, req *driver.Create
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	providerSpec, err := decodeProviderSpec(req.MachineClass)
+	providerSpec, err := decodeProviderSpec(req.MachineClass, req.Secret)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -125,7 +125,7 @@ func (plugin *MachinePlugin) DeleteMachine(_ context.Context, req *driver.Delete
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	providerSpec, err := decodeProviderSpec(req.MachineClass)
+	providerSpec, err := decodeProviderSpec(req.MachineClass, req.Secret)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -242,7 +242,7 @@ func (plugin *MachinePlugin) GetMachineStatus(_ context.Context, req *driver.Get
 	}
 
 	klog.V(2).Infof("Machine name found with %q", req.Machine.Name)
-	providerSpec, err := decodeProviderSpec(req.MachineClass)
+	providerSpec, err := decodeProviderSpec(req.MachineClass, req.Secret)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -309,7 +309,7 @@ func (plugin *MachinePlugin) ListMachines(_ context.Context, req *driver.ListMac
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	providerSpec, err := decodeProviderSpec(req.MachineClass)
+	providerSpec, err := decodeProviderSpec(req.MachineClass, req.Secret)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
