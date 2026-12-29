@@ -89,6 +89,32 @@ var _ = Describe("Plugin SPI", func() {
 		))
 	})
 
+	It("should not set private pool options when not specified", func() {
+		request, err := pluginSPI.NewRunInstancesRequest(providerSpec, machineName, userData)
+		Expect(err).To(BeNil())
+		Expect(request.PrivatePoolOptions).To(BeNil())
+	})
+
+	It("should set private pool options with match criteria Open and no id", func() {
+		spec := *providerSpec
+		spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Open"}
+		request, err := pluginSPI.NewRunInstancesRequest(&spec, machineName, userData)
+		Expect(err).To(BeNil())
+		Expect(request.PrivatePoolOptions).NotTo(BeNil())
+		Expect(*request.PrivatePoolOptions.MatchCriteria).To(Equal("Open"))
+		Expect(request.PrivatePoolOptions.Id).To(BeNil())
+	})
+
+	It("should set private pool options with match criteria Target and id", func() {
+		spec := *providerSpec
+		spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Target", ID: "eap-bp67acfmxazb4"}
+		request, err := pluginSPI.NewRunInstancesRequest(&spec, machineName, userData)
+		Expect(err).To(BeNil())
+		Expect(request.PrivatePoolOptions).NotTo(BeNil())
+		Expect(*request.PrivatePoolOptions.MatchCriteria).To(Equal("Target"))
+		Expect(*request.PrivatePoolOptions.Id).To(Equal("eap-bp67acfmxazb4"))
+	})
+
 	It("should omit system disk category when it is empty", func() {
 		spec := *providerSpec
 		spec.SystemDisk = &api.AlicloudSystemDisk{Size: 50}
