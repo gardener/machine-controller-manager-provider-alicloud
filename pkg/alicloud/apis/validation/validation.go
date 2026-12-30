@@ -25,6 +25,10 @@ const (
 
 	clusterTagPrefix = "kubernetes.io/cluster/"
 	roleTagPrefix    = "kubernetes.io/role/"
+
+	privatePoolMatchCriteriaOpen   = "Open"
+	privatePoolMatchCriteriaTarget = "Target"
+	privatePoolMatchCriteriaNone   = "None"
 )
 
 // ValidateProviderSpecNSecret validates provider spec and secret to check if all fields are present and valid
@@ -116,6 +120,8 @@ func validateProviderSpec(spec *api.ProviderSpec) []error {
 
 	// Tags: cluster and role prefixes must each be present at least once
 	allErrs = append(allErrs, validateTags(spec.Tags, fldPath.Child("tags"))...)
+
+	allErrs = append(allErrs, validatePrivatePoolOptions(spec.PrivatePoolOptions, fldPath.Child("privatePoolOptions"))...)
 
 	return allErrs
 }
@@ -221,4 +227,34 @@ var printableASCII = regexp.MustCompile(`^[[:print:]]*$`)
 
 func isPrintableASCII(s string) bool {
 	return printableASCII.MatchString(s)
+}
+
+func validatePrivatePoolOptions(options *api.PrivatePoolOptions, fldPath *field.Path) []error {
+	if options == nil {
+		return nil
+	}
+
+	var allErrs []error
+
+	switch options.MatchCriteria {
+	case "":
+		allErrs = append(allErrs, field.Required(fldPath.Child("matchCriteria"), "matchCriteria is required if privatePoolOptions is defined"))
+	case privatePoolMatchCriteriaTarget:
+		if options.ID == "" {
+			allErrs = append(allErrs, field.Required(fldPath.Child("id"), fmt.Sprintf("id is required when matchCriteria is %q", privatePoolMatchCriteriaTarget)))
+		}
+	case privatePoolMatchCriteriaOpen: // id is optional for Open
+	case privatePoolMatchCriteriaNone:
+		if options.ID != "" {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("id"), options.ID, fmt.Sprintf("id must be empty when matchCriteria is %q", privatePoolMatchCriteriaNone)))
+		}
+	default:
+		allErrs = append(allErrs, field.NotSupported(fldPath.Child("matchCriteria"), options.MatchCriteria, []string{privatePoolMatchCriteriaOpen, privatePoolMatchCriteriaTarget, privatePoolMatchCriteriaNone}))
+	}
+
+	if options.ID != "" && !isPrintableASCII(options.ID) {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("id"), options.ID, "must contain only printable characters"))
+	}
+
+	return allErrs
 }

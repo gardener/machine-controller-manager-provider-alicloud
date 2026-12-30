@@ -29,6 +29,15 @@ type ProviderSpec struct {
 	IoOptimized             string              `json:"IoOptimized,omitempty"`
 	Tags                    map[string]string   `json:"tags,omitempty"`
 	KeyPairName             string              `json:"keyPairName"`
+	PrivatePoolOptions      *PrivatePoolOptions `json:"privatePoolOptions,omitempty"`
+}
+
+// PrivatePoolOptions describes the private pool (capacity reservation) settings for Alicloud.
+type PrivatePoolOptions struct {
+	// MatchCriteria is the type of the private pool to use. Valid values are "Open", "Target" and "None".
+	MatchCriteria string `json:"matchCriteria,omitempty"`
+	// ID is the ID of the private pool. It is required when MatchCriteria is "Target".
+	ID string `json:"id,omitempty"`
 }
 
 // AlicloudDataDisk describes DataDisk for Alicloud.

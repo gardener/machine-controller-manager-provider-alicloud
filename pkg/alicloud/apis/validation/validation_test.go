@@ -303,6 +303,78 @@ var _ = Describe("ValidateProviderSpecNSecret", func() {
 			errs := ValidateProviderSpecNSecret(nil, validSecret())
 			Expect(errs).NotTo(BeEmpty())
 		})
+
+		Context("privatePoolOptions validation", func() {
+			It("should pass when privatePoolOptions is not set", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = nil
+				Expect(ValidateProviderSpecNSecret(spec, validSecret())).To(BeEmpty())
+			})
+
+			It("should pass with matchCriteria Open and no id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Open"}
+				Expect(ValidateProviderSpecNSecret(spec, validSecret())).To(BeEmpty())
+			})
+
+			It("should pass with matchCriteria None and no id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "None"}
+				Expect(ValidateProviderSpecNSecret(spec, validSecret())).To(BeEmpty())
+			})
+
+			It("should pass with matchCriteria Target and an id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Target", ID: "eap-bp67acfmxazb4"}
+				Expect(ValidateProviderSpecNSecret(spec, validSecret())).To(BeEmpty())
+			})
+
+			It("should pass with matchCriteria Open and an id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Open", ID: "eap-bp67acfmxazb4"}
+				Expect(ValidateProviderSpecNSecret(spec, validSecret())).To(BeEmpty())
+			})
+
+			It("should fail with matchCriteria Target and no id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Target"}
+				errs := ValidateProviderSpecNSecret(spec, validSecret())
+				Expect(errs).NotTo(BeEmpty())
+				Expect(errs[0].Error()).To(ContainSubstring("privatePoolOptions.id"))
+			})
+
+			It("should fail with an unsupported matchCriteria", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Invalid"}
+				errs := ValidateProviderSpecNSecret(spec, validSecret())
+				Expect(errs).NotTo(BeEmpty())
+				Expect(errs[0].Error()).To(ContainSubstring("privatePoolOptions.matchCriteria"))
+			})
+
+			It("should fail when privatePoolOptions is set but matchCriteria is empty", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{}
+				errs := ValidateProviderSpecNSecret(spec, validSecret())
+				Expect(errs).NotTo(BeEmpty())
+				Expect(errs[0].Error()).To(ContainSubstring("privatePoolOptions.matchCriteria"))
+			})
+
+			It("should fail when id contains non-printable characters", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "Target", ID: "eap-bp67\x00acfmxazb4"}
+				errs := ValidateProviderSpecNSecret(spec, validSecret())
+				Expect(errs).NotTo(BeEmpty())
+				Expect(errs[0].Error()).To(ContainSubstring("privatePoolOptions.id"))
+			})
+
+			It("should fail with matchCriteria None and an id", func() {
+				spec := validSpec()
+				spec.PrivatePoolOptions = &api.PrivatePoolOptions{MatchCriteria: "None", ID: "eap-bp67acfmxazb4"}
+				errs := ValidateProviderSpecNSecret(spec, validSecret())
+				Expect(errs).NotTo(BeEmpty())
+				Expect(errs[0].Error()).To(ContainSubstring("privatePoolOptions.id"))
+			})
+		})
 	})
 
 	Describe("secret validation", func() {

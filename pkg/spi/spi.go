@@ -179,6 +179,17 @@ func (pluginSPI *PluginSPIImpl) NewRunInstancesRequest(providerSpec *api.Provide
 	request.ClientToken = tea.String(uuid.NewString())
 	request.UserData = tea.String(base64.StdEncoding.EncodeToString(userData))
 
+	if providerSpec.PrivatePoolOptions != nil {
+		privatePoolOptions := &ecs.RunInstancesRequestPrivatePoolOptions{}
+		if providerSpec.PrivatePoolOptions.MatchCriteria != "" {
+			privatePoolOptions.MatchCriteria = &providerSpec.PrivatePoolOptions.MatchCriteria
+		}
+		if providerSpec.PrivatePoolOptions.ID != "" {
+			privatePoolOptions.Id = &providerSpec.PrivatePoolOptions.ID
+		}
+		request.PrivatePoolOptions = privatePoolOptions
+	}
+
 	return &request, nil
 }
 
