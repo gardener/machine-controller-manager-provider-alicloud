@@ -237,16 +237,23 @@ func validatePrivatePoolOptions(options *api.PrivatePoolOptions, fldPath *field.
 	var allErrs []error
 
 	switch options.MatchCriteria {
+	case "":
+		allErrs = append(allErrs, field.Required(fldPath.Child("matchCriteria"), "matchCriteria is required if privatePoolOptions is defined"))
 	case privatePoolMatchCriteriaTarget:
 		if options.ID == "" {
 			allErrs = append(allErrs, field.Required(fldPath.Child("id"), fmt.Sprintf("id is required when matchCriteria is %q", privatePoolMatchCriteriaTarget)))
 		}
-	case privatePoolMatchCriteriaOpen, privatePoolMatchCriteriaNone, "":
+	case privatePoolMatchCriteriaOpen: // id is optional for Open
+	case privatePoolMatchCriteriaNone:
 		if options.ID != "" {
-			allErrs = append(allErrs, field.Invalid(fldPath.Child("id"), options.ID, fmt.Sprintf("id must be empty unless matchCriteria is %q", privatePoolMatchCriteriaTarget)))
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("id"), options.ID, fmt.Sprintf("id must be empty when matchCriteria is %q", privatePoolMatchCriteriaNone)))
 		}
 	default:
 		allErrs = append(allErrs, field.NotSupported(fldPath.Child("matchCriteria"), options.MatchCriteria, []string{privatePoolMatchCriteriaOpen, privatePoolMatchCriteriaTarget, privatePoolMatchCriteriaNone}))
+	}
+
+	if options.ID != "" && !isPrintableASCII(options.ID) {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("id"), options.ID, "must contain only printable characters"))
 	}
 
 	return allErrs
